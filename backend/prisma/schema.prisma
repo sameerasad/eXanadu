@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  ownedTaskLists TaskList[] @relation("TaskListOwner")
+  sharedTaskLists TaskListShare[]
+
+  @@map("users")
+}
+
+model TaskList {
+  id          String   @id @default(cuid())
+  title       String
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  owner       User     @relation("TaskListOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  tasks       Task[]
+  shares      TaskListShare[]
+
+  @@map("task_lists")
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  status      String   @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED
+  taskListId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  taskList    TaskList @relation(fields: [taskListId], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
+}
+
+model TaskListShare {
+  id         String   @id @default(cuid())
+  taskListId String
+  userId     String
+  permission String   // VIEW, EDIT
+  createdAt  DateTime @default(now())
+
+  // Relations
+  taskList   TaskList @relation(fields: [taskListId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskListId, userId])
+  @@map("task_list_shares")
+}
